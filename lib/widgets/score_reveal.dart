@@ -16,6 +16,7 @@ class ScoreReveal extends StatelessWidget {
           constraints.maxWidth < 280 ||
           MediaQuery.textScalerOf(context).scale(16) > 21;
       Widget tile(String label, String percentage, Color color) => Semantics(
+        container: true,
         label: '$label $percentage',
         excludeSemantics: true,
         child: AnimatedBuilder(

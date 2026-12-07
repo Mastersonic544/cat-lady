@@ -58,8 +58,6 @@ void main() {
   testWidgets('zero and ten bags use ten distinct accessible slots', (
     tester,
   ) async {
-    final semantics = tester.ensureSemantics();
-    addTearDown(semantics.dispose);
     await mount(tester, Preferences.defaults());
     await reveal(tester, find.byKey(const Key('food-bag-grid')));
     expect(find.byKey(const Key('bag-empty-0')), findsOneWidget);
