@@ -19,10 +19,20 @@ void main() {
   });
 
   test('requiring all interests needs two choices', () {
-    expect(Preferences(requireAllInterests: true, interests: {Interest.fitness}).validate(),
-        contains('interests'));
-    expect(Preferences(requireAllInterests: true, interests: {Interest.fitness, Interest.travel}).validate(),
-        isEmpty);
+    expect(
+      Preferences(
+        requireAllInterests: true,
+        interests: {Interest.fitness},
+      ).validate(),
+      contains('interests'),
+    );
+    expect(
+      Preferences(
+        requireAllInterests: true,
+        interests: {Interest.fitness, Interest.travel},
+      ).validate(),
+      isEmpty,
+    );
   });
 
   test('input sets, factor lists and result snapshots cannot be edited', () {

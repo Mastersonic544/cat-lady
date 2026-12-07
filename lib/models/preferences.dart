@@ -1,34 +1,52 @@
 import 'package:characters/characters.dart';
 
 enum MinHeight {
-  any('Any', 1), cm170('170+ cm', .80), cm180('180+ cm', .55), cm190('190+ cm', .25);
+  any('Any', 1),
+  cm170('170+ cm', .80),
+  cm180('180+ cm', .55),
+  cm190('190+ cm', .25);
+
   const MinHeight(this.label, this.factor);
   final String label;
   final double factor;
 }
 
 enum MinIncome {
-  any('Any', 1), usd40(r'$40k+', .85), usd80(r'$80k+', .55), usd150(r'$150k+', .25);
+  any('Any', 1),
+  usd40(r'$40k+', .85),
+  usd80(r'$80k+', .55),
+  usd150(r'$150k+', .25);
+
   const MinIncome(this.label, this.factor);
   final String label;
   final double factor;
 }
 
 enum Education {
-  any('Any', 1), bachelors("Bachelor’s+", .75), postgraduate('Postgraduate', .50);
+  any('Any', 1),
+  bachelors("Bachelor’s+", .75),
+  postgraduate('Postgraduate', .50);
+
   const Education(this.label, this.factor);
   final String label;
   final double factor;
 }
 
 enum Interest {
-  fitness('Fitness'), travel('Travel'), creative('Creative hobbies'), social('Similar social habits');
+  fitness('Fitness'),
+  travel('Travel'),
+  creative('Creative hobbies'),
+  social('Similar social habits');
+
   const Interest(this.label);
   final String label;
 }
 
 enum RelationshipGoal {
-  any('Any', 1), committed('Committed relationship', .80), marriage('Marriage-minded', .70);
+  any('Any', 1),
+  committed('Committed relationship', .80),
+  marriage('Marriage-minded', .70);
+
   const RelationshipGoal(this.label, this.factor);
   final String label;
   final double factor;
@@ -46,7 +64,8 @@ class Preferences {
     Set<Interest> interests = const {},
     this.relationshipGoal = RelationshipGoal.any,
     this.requireAllInterests = false,
-  }) : nickname = nickname.trim(), interests = Set.unmodifiable(interests);
+  }) : nickname = nickname.trim(),
+       interests = Set.unmodifiable(interests);
 
   factory Preferences.defaults() => Preferences();
   static const lowestAge = 18;

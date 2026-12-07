@@ -3,9 +3,21 @@ import 'preferences.dart';
 
 enum ResultTier {
   open('Open to possibilities', 'cat_open', 'A lazy tail flick.'),
-  selective('A selective little list', 'cat_selective', 'One very curious ear perk.'),
-  growingPantry('The cat pantry is growing', 'cat_pantry', 'A little peek over the pantry shelf.'),
-  fullyStocked('Fully stocked cat pantry', 'cat_stocked', 'Two paws up for a full pantry!');
+  selective(
+    'A selective little list',
+    'cat_selective',
+    'One very curious ear perk.',
+  ),
+  growingPantry(
+    'The cat pantry is growing',
+    'cat_pantry',
+    'A little peek over the pantry shelf.',
+  ),
+  fullyStocked(
+    'Fully stocked cat pantry',
+    'cat_stocked',
+    'Two paws up for a full pantry!',
+  );
 
   const ResultTier(this.caption, this.assetName, this.reaction);
   final String caption;
