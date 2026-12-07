@@ -2,6 +2,7 @@ import 'package:cat_lady/app.dart';
 import 'package:cat_lady/models/preferences.dart';
 import 'package:cat_lady/screens/preferences_screen.dart';
 import 'package:cat_lady/screens/results_screen.dart';
+import 'package:cat_lady/widgets/illustrated_background.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -33,11 +34,18 @@ Future<void> advance(WidgetTester tester, int steps) async {
   }
 }
 
+Future<void> mountApp(WidgetTester tester) async {
+  tester.platformDispatcher.accessibilityFeaturesTestValue =
+      const FakeAccessibilityFeatures(disableAnimations: true);
+  addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
+  await tester.pumpWidget(const CatLadyApp());
+}
+
 void main() {
-  testWidgets('rapid Start opens one quiz and each question has its own step', (
+  testWidgets('rapid Start opens one quiz and the age question comes first', (
     tester,
   ) async {
-    await tester.pumpWidget(const CatLadyApp());
+    await mountApp(tester);
     final start = find.text('Start the quiz');
     await reveal(tester, start);
     await tester.tap(start);
@@ -45,12 +53,16 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byType(PreferencesScreen), findsOneWidget);
     expect(find.text('Question 1 of 7'), findsOneWidget);
-    expect(find.byType(RangeSlider), findsNothing);
-    expect(find.text('How it works'), findsNothing);
+    expect(find.byType(RangeSlider), findsOneWidget);
+    expect(find.byType(TextField), findsNothing);
     await advance(tester, 1);
     expect(find.text('Question 2 of 7'), findsOneWidget);
-    expect(find.byType(TextField), findsNothing);
-    expect(find.byType(RangeSlider), findsOneWidget);
+    expect(find.byType(RangeSlider), findsNothing);
+    final height = tester.widget<Slider>(find.byType(Slider));
+    expect(
+      (height.min, height.max, height.value, height.divisions),
+      (150, 200, 150, 50),
+    );
     await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();
     expect(find.text('Question 1 of 7'), findsOneWidget);
@@ -59,77 +71,90 @@ void main() {
     expect(start, findsOneWidget);
   });
 
-  testWidgets('income slider and previous answers survive editing a result', (
-    tester,
-  ) async {
-    await tester.pumpWidget(const CatLadyApp());
-    await press(tester, find.text('Start the quiz'));
-    await tester.enterText(find.byType(TextField), 'Miso');
-    await tester.testTextInput.receiveAction(TextInputAction.done);
-    await tester.pumpAndSettle();
-    await advance(tester, 2);
-    await press(tester, find.text('190+ cm'));
-    await advance(tester, 1);
-
-    final incomeSlider = find.byType(Slider);
-    expect(find.text('Question 4 of 7'), findsOneWidget);
-    expect(tester.widget<Slider>(incomeSlider).divisions, 3);
-    final track = tester.getRect(incomeSlider);
-    await tester.tapAt(Offset(track.right - 20, track.center.dy));
-    await tester.pumpAndSettle();
-    expect(tester.widget<Slider>(incomeSlider).value, 3);
-    await advance(tester, 3);
-
-    final calculate = find.text('Calculate my result');
-    await reveal(tester, calculate);
-    await tester.tap(calculate);
-    await tester.tap(calculate, warnIfMissed: false);
-    await tester.pumpAndSettle();
-    expect(find.byType(ResultsScreen), findsOneWidget);
-    final result = tester.widget<ResultsScreen>(find.byType(ResultsScreen));
-    expect(result.preferences.minIncome, MinIncome.usd150);
-    expect(result.preferences.minHeight, MinHeight.cm190);
-    expect(find.text('Miso’s checklist'), findsOneWidget);
-    expect(find.text('6.3%'), findsOneWidget);
-    expect(find.text('See the math'), findsNothing);
-
-    await press(tester, find.text('Edit preferences'));
-    expect(find.text('Question 7 of 7'), findsOneWidget);
-    expect(find.text('Your checklist'), findsNothing);
-    for (var step = 0; step < 3; step++) {
-      await tester.pageBack();
+  testWidgets(
+    'height and income sliders preserve values through Results edits',
+    (tester) async {
+      await mountApp(tester);
+      await press(tester, find.text('Start the quiz'));
+      await advance(tester, 1);
+      tester.widget<Slider>(find.byType(Slider)).onChanged!(190);
       await tester.pumpAndSettle();
-    }
-    expect(tester.widget<Slider>(incomeSlider).value, 3);
-    await advance(tester, 3);
-    await press(tester, calculate);
-    await press(tester, find.text('Start over'));
-    expect(find.text('Start the quiz'), findsOneWidget);
-    await press(tester, find.text('Start the quiz'));
-    expect(
-      tester.widget<TextField>(find.byType(TextField)).controller!.text,
-      isEmpty,
-    );
-  });
+      expect(find.text('190 cm or taller'), findsOneWidget);
+      await advance(tester, 1);
 
-  testWidgets('nickname limit, interest rule, and reset confirmation', (
+      final slider = find.byType(Slider);
+      expect(find.text('Question 3 of 7'), findsOneWidget);
+      expect(tester.widget<Slider>(slider).divisions, 3);
+      final track = tester.getRect(slider);
+      await tester.tapAt(Offset(track.right - 20, track.center.dy));
+      await tester.pumpAndSettle();
+      expect(tester.widget<Slider>(slider).value, 3);
+      await advance(tester, 4);
+      expect(find.text('Short-term fun'), findsOneWidget);
+      expect(find.text('Long-term relationship'), findsOneWidget);
+      expect(find.text('Marriage'), findsOneWidget);
+
+      final calculate = find.text('Calculate my result');
+      await reveal(tester, calculate);
+      await tester.tap(calculate);
+      await tester.tap(calculate, warnIfMissed: false);
+      await tester.pumpAndSettle();
+      final result = tester.widget<ResultsScreen>(find.byType(ResultsScreen));
+      expect(result.preferences.minIncome, MinIncome.usd150);
+      expect(result.preferences.minHeightCm, 190);
+      expect(find.text('6.3%'), findsOneWidget);
+
+      await press(tester, find.text('Edit preferences'));
+      expect(find.text('Question 7 of 7'), findsOneWidget);
+      expect(find.text('Your checklist'), findsNothing);
+      for (var step = 0; step < 4; step++) {
+        await tester.pageBack();
+        await tester.pumpAndSettle();
+      }
+      expect(tester.widget<Slider>(slider).value, 3);
+      await advance(tester, 4);
+      await press(tester, calculate);
+      await press(tester, find.text('Go home'));
+      expect(find.text('Start the quiz'), findsOneWidget);
+      await press(tester, find.text('Start the quiz'));
+      expect(find.byType(RangeSlider), findsOneWidget);
+    },
+  );
+
+  testWidgets('habit options are exclusive and resetting clears preferences', (
     tester,
   ) async {
-    await tester.pumpWidget(const CatLadyApp());
+    await mountApp(tester);
     await press(tester, find.text('Start the quiz'));
-    await tester.enterText(find.byType(TextField), 'a' * 30);
-    await tester.testTextInput.receiveAction(TextInputAction.done);
-    await tester.pumpAndSettle();
+    await advance(tester, 4);
+
+    await press(tester, find.text('Smokes'));
+    await press(tester, find.text('Doesn’t smoke'));
+    await press(tester, find.text('Drinks'));
+    await press(tester, find.text('Doesn’t drink'));
+    final smoking = find.byType(RadioGroup<SmokingPreference>);
+    final drinking = find.byType(RadioGroup<DrinkingPreference>);
     expect(
-      tester.widget<TextField>(find.byType(TextField)).controller!.text,
-      'a' * 24,
+      tester.widget<RadioGroup<SmokingPreference>>(smoking).groupValue,
+      SmokingPreference.doesNotSmoke,
     );
-    await advance(tester, 5);
+    expect(
+      tester.widget<RadioGroup<DrinkingPreference>>(drinking).groupValue,
+      DrinkingPreference.doesNotDrink,
+    );
+
+    await advance(tester, 1);
     final rule = find.widgetWithText(
       CheckboxListTile,
       'Must share all my selected interests',
     );
     final fitness = find.text('Fitness');
+    final helper = find.text('Pick at least two interests to turn this on.');
+    expect(helper, findsOneWidget);
+    final ruleTitle = tester.widget<Text>(
+      find.text('Must share all my selected interests'),
+    );
+    expect(ruleTitle.style?.color, const Color(0xFF302321));
     await press(tester, fitness);
     expect(tester.widget<CheckboxListTile>(rule).onChanged, isNull);
     await press(tester, find.text('Travel'));
@@ -151,11 +176,16 @@ void main() {
     await tester.tap(find.text('Reset').last);
     await tester.pumpAndSettle();
     expect(find.text('Question 1 of 7'), findsOneWidget);
+    await advance(tester, 4);
     expect(
-      tester.widget<TextField>(find.byType(TextField)).controller!.text,
-      isEmpty,
+      tester.widget<RadioGroup<SmokingPreference>>(smoking).groupValue,
+      SmokingPreference.any,
     );
-    await advance(tester, 5);
+    expect(
+      tester.widget<RadioGroup<DrinkingPreference>>(drinking).groupValue,
+      DrinkingPreference.any,
+    );
+    await advance(tester, 1);
     expect(tester.widget<CheckboxListTile>(travel).value, isFalse);
   });
 
@@ -185,13 +215,28 @@ void main() {
       expect(Theme.of(tester.element(next)).brightness, Brightness.dark);
       await advance(tester, 1);
       expect(Theme.of(tester.element(next)).brightness, Brightness.light);
-      await advance(tester, 1);
-      expect(Theme.of(tester.element(next)).brightness, Brightness.dark);
       await reveal(tester, find.text('Any income'));
       expect(find.text('Any income'), findsOneWidget);
       await advance(tester, 3);
-      expect(find.text('Calculate my result'), findsOneWidget);
+      expect(Theme.of(tester.element(next)).brightness, Brightness.dark);
+      await reveal(tester, find.text('Must share all my selected interests'));
       expect(tester.takeException(), isNull);
+      await advance(tester, 1);
+      expect(find.text('Calculate my result'), findsOneWidget);
     },
   );
+
+  testWidgets('the welcome cat gently moves when motion is enabled', (
+    tester,
+  ) async {
+    await tester.pumpWidget(const CatLadyApp());
+    final cat = find.byWidgetPredicate(
+      (widget) => widget is CatIllustration && widget.name == 'cat_hero',
+    );
+    await tester.pump(const Duration(milliseconds: 850));
+    final startingCenter = tester.getCenter(cat);
+    await tester.pump(const Duration(milliseconds: 500));
+    final offset = (tester.getCenter(cat).dy - startingCenter.dy).abs();
+    expect(offset, inInclusiveRange(.1, 10));
+  });
 }

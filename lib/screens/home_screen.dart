@@ -4,7 +4,9 @@ import '../core/app_copy.dart';
 import '../core/navigation/app_routes.dart';
 import '../core/theme/app_theme.dart';
 import '../models/preferences.dart';
+import '../widgets/bobbing_art.dart';
 import '../widgets/illustrated_background.dart';
+import '../widgets/press_motion.dart';
 import 'preferences_screen.dart';
 
 class HomeScreen extends StatelessWidget {
@@ -74,7 +76,9 @@ class HomeScreen extends StatelessWidget {
                             child: child,
                           ),
                         ),
-                        child: const CatIllustration('cat_hero'),
+                        child: const BobbingArt(
+                          child: CatIllustration('cat_hero'),
+                        ),
                       ),
                     ],
                   ),
@@ -92,15 +96,17 @@ class HomeScreen extends StatelessWidget {
                   style: text.bodyMedium?.copyWith(color: AppTheme.muted),
                 ),
                 const SizedBox(height: 24),
-                ElevatedButton.icon(
-                  onPressed: () => AppRoutes.push(
-                    context,
-                    AppRoutes.preferences,
-                    PreferencesScreen(initial: Preferences.defaults()),
+                PressMotion(
+                  child: ElevatedButton.icon(
+                    onPressed: () => AppRoutes.push(
+                      context,
+                      AppRoutes.preferences,
+                      PreferencesScreen(initial: Preferences.defaults()),
+                    ),
+                    icon: const Icon(Icons.arrow_forward_rounded),
+                    iconAlignment: IconAlignment.end,
+                    label: const Text('Start the quiz'),
                   ),
-                  icon: const Icon(Icons.arrow_forward_rounded),
-                  iconAlignment: IconAlignment.end,
-                  label: const Text('Start the quiz'),
                 ),
               ],
             );

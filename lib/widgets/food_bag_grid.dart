@@ -2,7 +2,6 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
-import '../core/theme/app_theme.dart';
 import 'illustrated_background.dart';
 
 class FoodBagGrid extends StatelessWidget {
@@ -11,6 +10,7 @@ class FoodBagGrid extends StatelessWidget {
     required this.count,
     required this.reveal,
     required this.squash,
+    required this.idle,
     required this.onTap,
     required this.onDoubleTap,
     required this.onLongPress,
@@ -18,6 +18,7 @@ class FoodBagGrid extends StatelessWidget {
   final int count;
   final Animation<double> reveal;
   final Animation<double> squash;
+  final Animation<double> idle;
   final VoidCallback onTap;
   final VoidCallback onDoubleTap;
   final VoidCallback onLongPress;
@@ -43,7 +44,7 @@ class FoodBagGrid extends StatelessWidget {
           key: ValueKey(filled ? 'bag-filled-$index' : 'bag-empty-$index'),
         );
         final tile = AnimatedBuilder(
-          animation: Listenable.merge([reveal, squash]),
+          animation: Listenable.merge([reveal, squash, idle]),
           child: filled ? asset : Opacity(opacity: .22, child: asset),
           builder: (_, child) {
             final progress = const Interval(
@@ -58,8 +59,13 @@ class FoodBagGrid extends StatelessWidget {
                       (1 - stagger) *
                       (index.isEven ? .14 : -.14)
                 : 0.0;
+            final idleTilt = filled
+                ? math.sin(idle.value * math.pi * 2 + index * .55) *
+                      math.sin(idle.value * math.pi) *
+                      .043
+                : 0.0;
             return Transform.rotate(
-              angle: tilt,
+              angle: tilt + idleTilt,
               child: Transform.scale(
                 scaleX: (filled ? .40 + .60 * stagger : 1) * (1 + .13 * bounce),
                 scaleY: (filled ? .40 + .60 * stagger : 1) * (1 - .20 * bounce),
@@ -68,34 +74,27 @@ class FoodBagGrid extends StatelessWidget {
             );
           },
         );
-        return Container(
-          decoration: BoxDecoration(
-            color: filled ? AppTheme.paper : null,
-            border: Border.all(color: AppTheme.rule),
-            borderRadius: BorderRadius.circular(12),
-          ),
-          child: index == 0
-              ? Semantics(
-                  container: true,
-                  label: filled
-                      ? 'Interactive cat food bag'
-                      : 'Interactive empty bag slot',
-                  hint: 'Activate to see a reaction',
-                  button: true,
+        return index == 0
+            ? Semantics(
+                container: true,
+                label: filled
+                    ? 'Interactive cat food bag'
+                    : 'Interactive empty bag slot',
+                hint: 'Activate to see a reaction',
+                button: true,
+                onTap: onTap,
+                onLongPress: onLongPress,
+                child: GestureDetector(
+                  key: const Key('bag-gesture-target'),
+                  excludeFromSemantics: true,
+                  behavior: HitTestBehavior.opaque,
                   onTap: onTap,
+                  onDoubleTap: onDoubleTap,
                   onLongPress: onLongPress,
-                  child: GestureDetector(
-                    key: const Key('bag-gesture-target'),
-                    excludeFromSemantics: true,
-                    behavior: HitTestBehavior.opaque,
-                    onTap: onTap,
-                    onDoubleTap: onDoubleTap,
-                    onLongPress: onLongPress,
-                    child: tile,
-                  ),
-                )
-              : tile,
-        );
+                  child: tile,
+                ),
+              )
+            : tile;
       },
     ),
   );

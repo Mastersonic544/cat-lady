@@ -9,7 +9,6 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
-  characters: ^1.4.1
   share_plus: ^13.3.1
 
 dev_dependencies:

@@ -2,6 +2,7 @@ import 'package:cat_lady/models/preferences.dart';
 import 'package:cat_lady/screens/results_screen.dart';
 import 'package:cat_lady/services/score_calculator.dart';
 import 'package:cat_lady/services/share_service.dart';
+import 'package:cat_lady/widgets/illustrated_background.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -20,10 +21,9 @@ class FakeShareService extends ShareService {
 }
 
 final example = Preferences(
-  nickname: 'Miso',
   minAge: 25,
   maxAge: 35,
-  minHeight: MinHeight.cm180,
+  minHeightCm: 180,
   minIncome: MinIncome.usd80,
   interests: {Interest.fitness, Interest.travel},
 );
@@ -33,7 +33,7 @@ Future<void> mount(
   Preferences preferences, {
   FakeShareService? share,
   double scale = 1,
-  bool reduced = false,
+  bool reduced = true,
 }) async {
   await tester.pumpWidget(
     MaterialApp(
@@ -51,7 +51,7 @@ Future<void> mount(
       ),
     ),
   );
-  await tester.pumpAndSettle();
+  if (reduced) await tester.pumpAndSettle();
 }
 
 void main() {
@@ -69,10 +69,13 @@ void main() {
     await tester.pumpWidget(const SizedBox.shrink());
     await mount(tester, example);
     expect(
-      find.bySemanticsLabel('Illustrative match score: 8.3%'),
+      find.bySemanticsLabel('You’re 8.3% likely to find your dream partner'),
       findsOneWidget,
     );
-    expect(find.bySemanticsLabel('Cat Lady score: 91.7%'), findsOneWidget);
+    expect(
+      find.bySemanticsLabel('You’re 91.7% likely to become a Cat Lady'),
+      findsOneWidget,
+    );
     await reveal(tester, find.byKey(const Key('food-bag-grid')));
     for (var index = 0; index < 10; index++) {
       expect(find.byKey(ValueKey('bag-filled-$index')), findsOneWidget);
@@ -115,12 +118,43 @@ void main() {
         'My Cat Lady score: 91.7% (10/10 cat food bags)!\n'
         'Illustrative match score: 8.3%.\nCat Lady is a fictional entertainment calculator, not dating statistics.',
       );
-      expect(share.sent, isNot(contains('Miso')));
       expect(find.text('Native sharing is unavailable.'), findsNothing);
       share.outcome = ShareOutcome.unavailable;
       await press(tester, button);
       expect(find.text('Native sharing is unavailable.'), findsOneWidget);
       expect(find.text('Copy text'), findsOneWidget);
+    },
+  );
+
+  testWidgets(
+    'the result mascot bobs and filled bags wiggle within a small range',
+    (tester) async {
+      await mount(tester, example, reduced: false);
+      await tester.pump(const Duration(milliseconds: 1000));
+      final cat = find.byWidgetPredicate(
+        (widget) => widget is CatIllustration && widget.name == 'cat_stocked',
+      );
+      final initialCat = tester.getCenter(cat);
+      await tester.pump(const Duration(milliseconds: 330));
+      expect(
+        (tester.getCenter(cat).dy - initialCat.dy).abs(),
+        inInclusiveRange(.1, 10),
+      );
+
+      final grid = find.byKey(const Key('food-bag-grid'));
+      await tester.scrollUntilVisible(
+        grid,
+        220,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.pump();
+      final bag = find.byKey(const ValueKey('bag-filled-0'));
+      final initialBag = tester.getTopLeft(bag);
+      await tester.pump(const Duration(milliseconds: 350));
+      expect(
+        (tester.getTopLeft(bag) - initialBag).distance,
+        inInclusiveRange(.1, 12),
+      );
     },
   );
 

@@ -6,20 +6,17 @@ import '../models/preferences.dart';
 import '../services/score_calculator.dart';
 import '../widgets/illustrated_background.dart';
 import '../widgets/preference_radios.dart';
+import '../widgets/press_motion.dart';
 import 'results_screen.dart';
 
 enum _Question {
-  nickname(
-    'What should we call you?',
-    'Add a nickname if you’d like to personalize your result.',
-  ),
   age(
     'What age range feels right?',
     'Move either end to choose an adult age range.',
   ),
   height(
     'Any height preference?',
-    'Choose the lowest height you’d put on your list.',
+    'Slide to set a minimum. 150 cm is the broadest choice.',
   ),
   income(
     'What’s your income preference?',
@@ -28,6 +25,10 @@ enum _Question {
   education(
     'Does education matter to you?',
     'Choose the minimum level you’d prefer.',
+  ),
+  lifestyle(
+    'Which habits suit you?',
+    'Choose the smoking and drinking habits you’d prefer in a partner.',
   ),
   interests(
     'What would you like to share?',
@@ -50,18 +51,11 @@ class PreferencesScreen extends StatefulWidget {
 
 class _PreferencesScreenState extends State<PreferencesScreen> {
   late Preferences _draft = widget.initial;
-  late final _nickname = TextEditingController(text: _draft.nickname);
   int _step = 0;
   int _direction = 1;
   bool _edited = false;
   bool _openingResult = false;
   bool _confirmingReset = false;
-
-  @override
-  void dispose() {
-    _nickname.dispose();
-    super.dispose();
-  }
 
   void _update(Preferences next) => setState(() {
     _draft = next;
@@ -84,7 +78,7 @@ class _PreferencesScreenState extends State<PreferencesScreen> {
       builder: (dialog) => AlertDialog(
         title: const Text('Reset preferences?'),
         content: const Text(
-          'This clears your nickname and restores the broadest choices.',
+          'This restores the broadest choices for every question.',
         ),
         actions: [
           TextButton(
@@ -101,7 +95,6 @@ class _PreferencesScreenState extends State<PreferencesScreen> {
     if (!mounted) return;
     _confirmingReset = false;
     if (confirmed != true) return;
-    _nickname.clear();
     _draft = Preferences.defaults();
     _edited = false;
     _moveTo(0);
@@ -137,25 +130,9 @@ class _PreferencesScreenState extends State<PreferencesScreen> {
     );
   }
 
-  Widget _answer(
-    _Question question,
-    TextTheme text,
-    Color muted,
-    String? error,
-  ) {
+  Widget _answer(_Question question, TextTheme text, Color muted) {
     final p = _draft;
     switch (question) {
-      case _Question.nickname:
-        return TextField(
-          controller: _nickname,
-          maxLength: Preferences.nicknameLimit,
-          textCapitalization: TextCapitalization.words,
-          decoration: InputDecoration(
-            labelText: 'Nickname (optional)',
-            errorText: error,
-          ),
-          onChanged: (value) => _update(p.copyWith(nickname: value)),
-        );
       case _Question.age:
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -178,11 +155,30 @@ class _PreferencesScreenState extends State<PreferencesScreen> {
           ],
         );
       case _Question.height:
-        return PreferenceRadios(
-          values: MinHeight.values,
-          label: (value) => value.label,
-          selected: p.minHeight,
-          onChanged: (value) => _update(p.copyWith(minHeight: value)),
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text('${p.minHeightCm} cm or taller', style: text.titleLarge),
+            Slider(
+              value: p.minHeightCm.toDouble(),
+              min: Preferences.lowestHeightCm.toDouble(),
+              max: Preferences.highestHeightCm.toDouble(),
+              divisions:
+                  Preferences.highestHeightCm - Preferences.lowestHeightCm,
+              label: '${p.minHeightCm} cm',
+              semanticFormatterCallback: (value) =>
+                  '${value.round()} cm, minimum height',
+              onChanged: (value) =>
+                  _update(p.copyWith(minHeightCm: value.round())),
+            ),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Text('150 cm', style: text.labelMedium?.copyWith(color: muted)),
+                Text('200 cm', style: text.labelMedium?.copyWith(color: muted)),
+              ],
+            ),
+          ],
         );
       case _Question.income:
         return Column(
@@ -235,6 +231,29 @@ class _PreferencesScreenState extends State<PreferencesScreen> {
           selected: p.education,
           onChanged: (value) => _update(p.copyWith(education: value)),
         );
+      case _Question.lifestyle:
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text('Smoking', style: text.titleLarge),
+            const SizedBox(height: 8),
+            PreferenceRadios(
+              values: SmokingPreference.values,
+              label: (value) => value.label,
+              selected: p.smoking,
+              onChanged: (value) => _update(p.copyWith(smoking: value)),
+            ),
+            const SizedBox(height: 20),
+            Text('Drinking', style: text.titleLarge),
+            const SizedBox(height: 8),
+            PreferenceRadios(
+              values: DrinkingPreference.values,
+              label: (value) => value.label,
+              selected: p.drinking,
+              onChanged: (value) => _update(p.copyWith(drinking: value)),
+            ),
+          ],
+        );
       case _Question.interests:
         return Column(
           children: [
@@ -246,18 +265,33 @@ class _PreferencesScreenState extends State<PreferencesScreen> {
                 onChanged: (checked) =>
                     _toggleInterest(interest, checked == true),
               ),
-            const Divider(),
-            CheckboxListTile(
-              title: const Text('Must share all my selected interests'),
-              subtitle: p.interests.length < 2
-                  ? const Text('Choose at least two interests to enable this.')
-                  : null,
-              value: p.requireAllInterests,
-              contentPadding: EdgeInsets.zero,
-              onChanged: p.interests.length < 2
-                  ? null
-                  : (checked) =>
-                        _update(p.copyWith(requireAllInterests: checked)),
+            const SizedBox(height: 12),
+            Material(
+              color: AppTheme.blush,
+              borderRadius: BorderRadius.circular(12),
+              child: CheckboxListTile(
+                title: const Text(
+                  'Must share all my selected interests',
+                  style: TextStyle(
+                    color: AppTheme.ink,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                subtitle: p.interests.length < 2
+                    ? const Text(
+                        'Pick at least two interests to turn this on.',
+                        style: TextStyle(color: AppTheme.muted),
+                      )
+                    : null,
+                value: p.requireAllInterests,
+                activeColor: AppTheme.rose,
+                checkColor: AppTheme.paper,
+                side: const BorderSide(color: AppTheme.muted, width: 1.5),
+                onChanged: p.interests.length < 2
+                    ? null
+                    : (checked) =>
+                          _update(p.copyWith(requireAllInterests: checked)),
+              ),
             ),
           ],
         );
@@ -340,7 +374,7 @@ class _PreferencesScreenState extends State<PreferencesScreen> {
                     duration: reduced
                         ? Duration.zero
                         : const Duration(milliseconds: 250),
-                    curve: Curves.easeOutCubic,
+                    curve: Curves.easeOutBack,
                     builder: (_, remaining, child) => Transform.translate(
                       offset: Offset(
                         _direction * remaining * 18,
@@ -349,8 +383,6 @@ class _PreferencesScreenState extends State<PreferencesScreen> {
                       child: child,
                     ),
                     child: ListView(
-                      keyboardDismissBehavior:
-                          ScrollViewKeyboardDismissBehavior.onDrag,
                       padding: const EdgeInsets.fromLTRB(24, 30, 24, 20),
                       children: [
                         Semantics(
@@ -366,8 +398,8 @@ class _PreferencesScreenState extends State<PreferencesScreen> {
                           style: text.bodyLarge?.copyWith(color: muted),
                         ),
                         const SizedBox(height: 26),
-                        _answer(question, text, muted, error),
-                        if (error != null && question != _Question.nickname)
+                        _answer(question, text, muted),
+                        if (error != null)
                           Padding(
                             padding: const EdgeInsets.only(top: 8),
                             child: Text(error),
@@ -378,19 +410,22 @@ class _PreferencesScreenState extends State<PreferencesScreen> {
                 ),
                 Padding(
                   padding: const EdgeInsets.fromLTRB(24, 8, 24, 16),
-                  child: ElevatedButton.icon(
-                    onPressed: isFinal
-                        ? errors.isEmpty && !_openingResult
-                              ? _calculate
-                              : null
-                        : error == null
-                        ? () {
-                            if (_step == shownStep) _moveTo(shownStep + 1);
-                          }
-                        : null,
-                    icon: const Icon(Icons.arrow_forward_rounded),
-                    iconAlignment: IconAlignment.end,
-                    label: Text(isFinal ? 'Calculate my result' : 'Next'),
+                  child: PressMotion(
+                    enabled: !(_openingResult || error != null),
+                    child: ElevatedButton.icon(
+                      onPressed: isFinal
+                          ? errors.isEmpty && !_openingResult
+                                ? _calculate
+                                : null
+                          : error == null
+                          ? () {
+                              if (_step == shownStep) _moveTo(shownStep + 1);
+                            }
+                          : null,
+                      icon: const Icon(Icons.arrow_forward_rounded),
+                      iconAlignment: IconAlignment.end,
+                      label: Text(isFinal ? 'Calculate my result' : 'Next'),
+                    ),
                   ),
                 ),
               ],

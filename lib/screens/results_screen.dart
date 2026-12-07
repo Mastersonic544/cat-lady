@@ -10,6 +10,7 @@ import '../models/preferences.dart';
 import '../services/share_service.dart';
 import '../widgets/food_bag_grid.dart';
 import '../widgets/illustrated_background.dart';
+import '../widgets/press_motion.dart';
 import '../widgets/score_reveal.dart';
 
 class ResultsScreen extends StatefulWidget {
@@ -32,6 +33,10 @@ class _ResultsScreenState extends State<ResultsScreen>
   late final _reveal = AnimationController(
     vsync: this,
     duration: const Duration(milliseconds: 920),
+  );
+  late final _idle = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 3000),
   );
   late final _gesture = AnimationController(
     vsync: this,
@@ -58,8 +63,11 @@ class _ResultsScreenState extends State<ResultsScreen>
     if (MediaQuery.disableAnimationsOf(context)) {
       _reveal.value = 1;
       _gesture.value = 0;
-    } else if (_reveal.isDismissed) {
-      _reveal.forward();
+      _idle.stop();
+      _idle.value = 0;
+    } else {
+      if (_reveal.isDismissed) _reveal.forward();
+      if (!_idle.isAnimating) _idle.repeat();
     }
   }
 
@@ -67,6 +75,7 @@ class _ResultsScreenState extends State<ResultsScreen>
   void dispose() {
     _reveal.dispose();
     _gesture.dispose();
+    _idle.dispose();
     super.dispose();
   }
 
@@ -187,25 +196,18 @@ class _ResultsScreenState extends State<ResultsScreen>
                 style: text.headlineMedium,
               ),
             ),
-            if (widget.preferences.nickname.isNotEmpty)
-              Padding(
-                padding: const EdgeInsets.only(top: 6),
-                child: Text(
-                  '${widget.preferences.nickname}’s checklist',
-                  textAlign: TextAlign.center,
-                ),
-              ),
             const SizedBox(height: 8),
             SizedBox(
               height: 142,
               child: AnimatedBuilder(
-                animation: Listenable.merge([_reveal, _squash]),
+                animation: Listenable.merge([_reveal, _squash, _idle]),
                 child: CatIllustration(result.tier.assetName, cacheWidth: 480),
                 builder: (_, child) => Transform.translate(
                   offset: Offset(
                     0,
                     (1 - Curves.easeOut.transform(_reveal.value)) * 16 -
-                        (_doubleReaction ? 15 * _squash.value : 0),
+                        (_doubleReaction ? 15 * _squash.value : 0) +
+                        math.sin(_idle.value * math.pi * 2) * 5,
                   ),
                   child: Transform.rotate(
                     angle:
@@ -248,6 +250,7 @@ class _ResultsScreenState extends State<ResultsScreen>
               count: result.bagCount,
               reveal: _reveal,
               squash: _squash,
+              idle: _idle,
               onTap: () => _react(doubleTap: false),
               onDoubleTap: () => _react(doubleTap: true),
               onLongPress: _explainBags,
@@ -256,6 +259,7 @@ class _ResultsScreenState extends State<ResultsScreen>
             Semantics(
               liveRegion: true,
               child: AnimatedSwitcher(
+                switchInCurve: Curves.easeInOut,
                 duration: reduced
                     ? Duration.zero
                     : const Duration(milliseconds: 170),
@@ -275,10 +279,13 @@ class _ResultsScreenState extends State<ResultsScreen>
             ),
             const SizedBox(height: 8),
             Builder(
-              builder: (buttonContext) => ElevatedButton.icon(
-                onPressed: _sharing ? null : () => _share(buttonContext),
-                icon: const Icon(Icons.ios_share_rounded),
-                label: const Text('Share result'),
+              builder: (buttonContext) => PressMotion(
+                enabled: !_sharing,
+                child: ElevatedButton.icon(
+                  onPressed: _sharing ? null : () => _share(buttonContext),
+                  icon: const Icon(Icons.ios_share_rounded),
+                  label: const Text('Share result'),
+                ),
               ),
             ),
             const SizedBox(height: 5),
@@ -292,7 +299,7 @@ class _ResultsScreenState extends State<ResultsScreen>
                 TextButton(
                   onPressed: () =>
                       Navigator.popUntil(context, (route) => route.isFirst),
-                  child: const Text('Start over'),
+                  child: const Text('Go home'),
                 ),
               ],
             ),

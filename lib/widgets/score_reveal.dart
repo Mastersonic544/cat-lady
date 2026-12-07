@@ -17,7 +17,7 @@ class ScoreReveal extends StatelessWidget {
           MediaQuery.textScalerOf(context).scale(16) > 21;
       Widget tile(String label, String percentage, Color color) => Semantics(
         container: true,
-        label: '$label $percentage',
+        label: 'You’re $percentage $label',
         excludeSemantics: true,
         child: AnimatedBuilder(
           animation: reveal,
@@ -25,6 +25,8 @@ class ScoreReveal extends StatelessWidget {
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 14),
             child: Column(
               children: [
+                Text('You’re', style: text.labelMedium),
+                const SizedBox(height: 3),
                 Text(
                   percentage,
                   style: text.displayMedium?.copyWith(fontSize: 39),
@@ -54,9 +56,13 @@ class ScoreReveal extends StatelessWidget {
           ),
         ),
       );
-      final cat = tile('Cat Lady score:', result.catPercentage, AppTheme.blush);
+      final cat = tile(
+        'likely to become a Cat Lady',
+        result.catPercentage,
+        AppTheme.blush,
+      );
       final match = tile(
-        'Illustrative match score:',
+        'likely to find your dream partner',
         result.matchPercentage,
         AppTheme.paleSage,
       );

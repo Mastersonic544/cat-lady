@@ -13,10 +13,18 @@ class ScoreCalculator {
       throw ArgumentError(errors.values.join(' '));
     }
     final p = preferences;
-    final interestLabels = Interest.values
-        .where(p.interests.contains)
-        .map((interest) => interest.label)
-        .join(', ');
+    final lifestyleChoices = [
+      if (p.interests.isNotEmpty)
+        '${Interest.values.where(p.interests.contains).map((interest) => interest.label).join(', ')} (${p.requireAllInterests ? 'require all' : 'flexible'})',
+      if (p.smoking != SmokingPreference.any) p.smoking.label,
+      if (p.drinking != DrinkingPreference.any) p.drinking.label,
+    ];
+    final lifestyleFactor =
+        math
+            .pow(p.requireAllInterests ? .75 : .90, p.interests.length)
+            .toDouble() *
+        (p.smoking == SmokingPreference.any ? 1.0 : .90) *
+        (p.drinking == DrinkingPreference.any ? 1.0 : .90);
     final factors = [
       CriterionFactor(
         Criterion.age,
@@ -27,8 +35,8 @@ class ScoreCalculator {
       CriterionFactor(
         Criterion.height,
         'Minimum height',
-        p.minHeight.label,
-        p.minHeight.factor,
+        '${p.minHeightCm}+ cm',
+        _heightFactor(p.minHeightCm),
       ),
       CriterionFactor(
         Criterion.income,
@@ -44,13 +52,9 @@ class ScoreCalculator {
       ),
       CriterionFactor(
         Criterion.interests,
-        'Interests',
-        p.interests.isEmpty
-            ? 'Any'
-            : '$interestLabels (${p.requireAllInterests ? 'require all' : 'flexible'})',
-        math
-            .pow(p.requireAllInterests ? .75 : .90, p.interests.length)
-            .toDouble(),
+        'Lifestyle and interests',
+        lifestyleChoices.isEmpty ? 'Any' : lifestyleChoices.join(' · '),
+        lifestyleFactor,
       ),
       CriterionFactor(
         Criterion.goal,
@@ -74,6 +78,14 @@ class ScoreCalculator {
       tier: tierFor(bagCount),
     );
   }
+
+  // Keep the previous preset weights at 170, 180 and 190 cm.
+  static double _heightFactor(int heightCm) => switch (heightCm) {
+    <= 170 => 1.0 - (heightCm - 150) * .01,
+    <= 180 => .80 - (heightCm - 170) * .025,
+    <= 190 => .55 - (heightCm - 180) * .03,
+    _ => .25 - (heightCm - 190) * .005,
+  };
 
   static int bagsFor(int catTenths) => (catTenths / 100).ceil().clamp(0, 10);
 

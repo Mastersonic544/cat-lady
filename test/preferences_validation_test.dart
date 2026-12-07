@@ -12,10 +12,13 @@ void main() {
     }
   });
 
-  test('nickname is trimmed and counts visible characters', () {
-    expect(Preferences(nickname: '  Miso  ').nickname, 'Miso');
-    expect(Preferences(nickname: '🐈‍⬛' * 24).validate(), isEmpty);
-    expect(Preferences(nickname: '🐈‍⬛' * 25).validate(), contains('nickname'));
+  test('height slider boundaries are validated', () {
+    for (final height in [150, 200]) {
+      expect(Preferences(minHeightCm: height).validate(), isEmpty);
+    }
+    for (final height in [149, 201]) {
+      expect(Preferences(minHeightCm: height).validate(), contains('height'));
+    }
   });
 
   test('requiring all interests needs two choices', () {

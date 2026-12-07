@@ -1,16 +1,3 @@
-import 'package:characters/characters.dart';
-
-enum MinHeight {
-  any('Any', 1),
-  cm170('170+ cm', .80),
-  cm180('180+ cm', .55),
-  cm190('190+ cm', .25);
-
-  const MinHeight(this.label, this.factor);
-  final String label;
-  final double factor;
-}
-
 enum MinIncome {
   any('Any', 1),
   usd40(r'$40k+', .85),
@@ -42,73 +29,96 @@ enum Interest {
   final String label;
 }
 
+enum SmokingPreference {
+  any('Any smoking habits'),
+  smokes('Smokes'),
+  doesNotSmoke('Doesn’t smoke');
+
+  const SmokingPreference(this.label);
+  final String label;
+}
+
+enum DrinkingPreference {
+  any('Any drinking habits'),
+  drinks('Drinks'),
+  doesNotDrink('Doesn’t drink');
+
+  const DrinkingPreference(this.label);
+  final String label;
+}
+
 enum RelationshipGoal {
-  any('Any', 1),
-  committed('Committed relationship', .80),
-  marriage('Marriage-minded', .70);
+  any('Open to anything', 1),
+  shortTerm('Short-term fun', .80),
+  longTerm('Long-term relationship', .80),
+  marriage('Marriage', .70);
 
   const RelationshipGoal(this.label, this.factor);
   final String label;
   final double factor;
 }
 
-/// An immutable snapshot of the checklist with a trimmed optional nickname.
+/// An immutable snapshot of the answers used to calculate a result.
 class Preferences {
   Preferences({
-    String nickname = '',
     this.minAge = lowestAge,
     this.maxAge = highestAge,
-    this.minHeight = MinHeight.any,
+    this.minHeightCm = lowestHeightCm,
     this.minIncome = MinIncome.any,
     this.education = Education.any,
     Set<Interest> interests = const {},
+    this.smoking = SmokingPreference.any,
+    this.drinking = DrinkingPreference.any,
     this.relationshipGoal = RelationshipGoal.any,
     this.requireAllInterests = false,
-  }) : nickname = nickname.trim(),
-       interests = Set.unmodifiable(interests);
+  }) : interests = Set.unmodifiable(interests);
 
   factory Preferences.defaults() => Preferences();
   static const lowestAge = 18;
   static const highestAge = 80;
-  static const nicknameLimit = 24;
+  static const lowestHeightCm = 150;
+  static const highestHeightCm = 200;
 
-  final String nickname;
   final int minAge;
   final int maxAge;
-  final MinHeight minHeight;
+  final int minHeightCm;
   final MinIncome minIncome;
   final Education education;
   final Set<Interest> interests;
+  final SmokingPreference smoking;
+  final DrinkingPreference drinking;
   final RelationshipGoal relationshipGoal;
   final bool requireAllInterests;
 
   Map<String, String> validate() => {
-    if (nickname.characters.length > nicknameLimit)
-      'nickname': 'Use 24 characters or fewer.',
     if (minAge < lowestAge || maxAge > highestAge || minAge > maxAge)
       'age': 'Choose an age range from 18 to 80.',
+    if (minHeightCm < lowestHeightCm || minHeightCm > highestHeightCm)
+      'height': 'Choose a minimum height from 150 to 200 cm.',
     if (requireAllInterests && interests.length < 2)
       'interests': 'Choose at least two interests to require all of them.',
   };
 
   Preferences copyWith({
-    String? nickname,
     int? minAge,
     int? maxAge,
-    MinHeight? minHeight,
+    int? minHeightCm,
     MinIncome? minIncome,
     Education? education,
     Set<Interest>? interests,
+    SmokingPreference? smoking,
+    DrinkingPreference? drinking,
     RelationshipGoal? relationshipGoal,
     bool? requireAllInterests,
   }) => Preferences(
-    nickname: nickname ?? this.nickname,
     minAge: minAge ?? this.minAge,
     maxAge: maxAge ?? this.maxAge,
-    minHeight: minHeight ?? this.minHeight,
+    minHeightCm: minHeightCm ?? this.minHeightCm,
     minIncome: minIncome ?? this.minIncome,
     education: education ?? this.education,
     interests: interests ?? this.interests,
+    smoking: smoking ?? this.smoking,
+    drinking: drinking ?? this.drinking,
     relationshipGoal: relationshipGoal ?? this.relationshipGoal,
     requireAllInterests: requireAllInterests ?? this.requireAllInterests,
   );

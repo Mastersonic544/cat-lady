@@ -420,3 +420,22 @@ Proposed sequence: explain the idea and fictional scoring; introduce models and 
 | AI code defects / collaboration concerns | Pure tests, peer review, genuine logs and commits; report real refinements |
 
 P0 is complete only when the four screens work offline, results and gestures are validated, native sharing is demonstrated, genuine custom art is bundled, source is modular and builds, and all four required submission artifacts are truthful and aligned. The public repository and team names are pending; image generation, code implementation, actual tests, screenshots and GitHub publication have not yet been performed by this specification.
+
+## 15. Revised implementation decisions, 7 December 2026
+
+The initial specification above is retained as the planning record. The following project-owner revisions define the current presentation and workflow.
+
+- Home has one action, Start the quiz. The separate How it works route and its entry points were removed. The result keeps its direct bag-explanation sheet and accessible explanation button.
+- Preferences is a seven-question flow within one route. Each question gets a separate screen, with Next and Back controls and alternating cream and deep burgundy generated paper backgrounds. The inline checklist card was removed. Returning from Results preserves the answers and current question.
+- Minimum income uses a four-position slider. The choices, default, dollar labels and scoring weights are unchanged.
+- Question transitions, the welcome animation, and the result reveal use brief motion effects with reduced-motion alternatives.
+- The visible disclaimer and native share text use sentence punctuation without em dashes. The fictional-score meaning, rounding rules and privacy behavior remain as specified.
+
+## 16. Phone-audit build revisions, 7 December 2026
+
+- Age starts the quiz. The nickname question and nickname storage were removed. Smoking and drinking now share a dedicated question, so the quiz still has seven questions. Each habit is an independent preference with mutually exclusive choices.
+- Height uses an integer slider from 150 through 200 cm. The fictional weights are 1.00 at 150 cm, 0.80 at 170 cm, 0.55 at 180 cm, 0.25 at 190 cm, and 0.20 at 200 cm. Intermediate values use linear interpolation.
+- Each explicitly chosen smoking or drinking preference multiplies the existing lifestyle and interests weight by 0.90. Both sides of each choice use the same weight, and the Any setting is neutral. Requiring all selected interests still needs at least two interests.
+- Relationship choices are Open to anything (1.00), Short-term fun (0.80), Long-term relationship (0.80), and Marriage (0.70).
+- Results present the two fictional scores as playful likelihood messages with the fictional-score disclaimer. The bag grid is borderless and Go home clears the in-memory draft.
+- The welcome and result cats bob gently, filled bags wiggle, and primary buttons ease inward and spring back. Reduced-motion settings suppress those effects.

@@ -21,7 +21,7 @@ void main() {
       Preferences(
         minAge: 25,
         maxAge: 35,
-        minHeight: MinHeight.cm180,
+        minHeightCm: 180,
         minIncome: MinIncome.usd80,
         interests: {Interest.fitness, Interest.travel},
       ),
@@ -42,9 +42,11 @@ void main() {
       Preferences(
         minAge: 80,
         maxAge: 80,
-        minHeight: MinHeight.cm190,
+        minHeightCm: 200,
         minIncome: MinIncome.usd150,
         education: Education.postgraduate,
+        smoking: SmokingPreference.doesNotSmoke,
+        drinking: DrinkingPreference.doesNotDrink,
         relationshipGoal: RelationshipGoal.marriage,
         interests: Interest.values.toSet(),
         requireAllInterests: true,
@@ -73,16 +75,17 @@ void main() {
     ]) {
       expect(ScoreCalculator.tierFor(bags), tier);
     }
-    final height = calculator.calculate(
-      Preferences(minHeight: MinHeight.cm170),
-    );
+    final height = calculator.calculate(Preferences(minHeightCm: 170));
     expect((height.catPercentage, height.bagCount), ('20.0%', 2));
   });
 
-  test('every stricter criterion is monotone and nickname has no weight', () {
+  test('every stricter criterion is monotone', () {
     final p = Preferences.defaults();
     final chains = [
-      [for (final height in MinHeight.values) p.copyWith(minHeight: height)],
+      [
+        for (var height = 150; height <= 200; height++)
+          p.copyWith(minHeightCm: height),
+      ],
       [for (final income in MinIncome.values) p.copyWith(minIncome: income)],
       [
         for (final education in Education.values)
@@ -111,11 +114,49 @@ void main() {
         previous = result.matchTenths;
       }
     }
-    expect(
-      calculator.calculate(p.copyWith(nickname: 'Miso')).matchTenths,
-      1000,
-    );
   });
+
+  test(
+    'height anchors and lifestyle habits use the documented fictional weights',
+    () {
+      for (final (height, score) in [
+        (150, '100.0%'),
+        (170, '80.0%'),
+        (180, '55.0%'),
+        (190, '25.0%'),
+        (200, '20.0%'),
+      ]) {
+        expect(
+          calculator
+              .calculate(Preferences(minHeightCm: height))
+              .matchPercentage,
+          score,
+        );
+      }
+      final first = calculator.calculate(
+        Preferences(
+          smoking: SmokingPreference.smokes,
+          drinking: DrinkingPreference.drinks,
+        ),
+      );
+      final opposite = calculator.calculate(
+        Preferences(
+          smoking: SmokingPreference.doesNotSmoke,
+          drinking: DrinkingPreference.doesNotDrink,
+        ),
+      );
+      expect(first.matchPercentage, '81.0%');
+      expect(opposite.matchTenths, first.matchTenths);
+      expect(
+        calculator
+            .calculate(
+              Preferences(relationshipGoal: RelationshipGoal.shortTerm),
+            )
+            .matchPercentage,
+        '80.0%',
+      );
+    },
+  );
 
   test('calculator rejects malformed snapshots', () {
     expect(
