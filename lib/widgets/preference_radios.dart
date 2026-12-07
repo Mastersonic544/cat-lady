@@ -1,39 +1,5 @@
 import 'package:flutter/material.dart';
 
-import '../core/theme/app_theme.dart';
-
-class PreferenceSection extends StatelessWidget {
-  const PreferenceSection({
-    super.key,
-    required this.title,
-    required this.child,
-    this.description,
-  });
-  final String title;
-  final String? description;
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.only(bottom: 22),
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        const Divider(height: 1),
-        const SizedBox(height: 20),
-        Semantics(
-          header: true,
-          child: Text(title, style: Theme.of(context).textTheme.titleLarge),
-        ),
-        if (description case final hint?)
-          Padding(padding: const EdgeInsets.only(top: 5), child: Text(hint)),
-        const SizedBox(height: 8),
-        child,
-      ],
-    ),
-  );
-}
-
 class PreferenceRadios<T extends Enum> extends StatelessWidget {
   const PreferenceRadios({
     super.key,
@@ -63,7 +29,7 @@ class PreferenceRadios<T extends Enum> extends StatelessWidget {
             curve: Curves.easeOut,
             decoration: BoxDecoration(
               color: selected == value
-                  ? AppTheme.blush.withValues(alpha: .55)
+                  ? Theme.of(context).colorScheme.primary.withValues(alpha: .13)
                   : Colors.transparent,
               borderRadius: BorderRadius.circular(12),
             ),

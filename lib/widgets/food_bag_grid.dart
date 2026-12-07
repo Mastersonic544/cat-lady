@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 
 import '../core/theme/app_theme.dart';
@@ -51,10 +53,18 @@ class FoodBagGrid extends StatelessWidget {
             ).transform(reveal.value);
             final stagger = (progress * 1.43 - index * .045).clamp(0.0, 1.0);
             final bounce = index == 0 ? squash.value : 0.0;
-            return Transform.scale(
-              scaleX: (filled ? .40 + .60 * stagger : 1) * (1 + .13 * bounce),
-              scaleY: (filled ? .40 + .60 * stagger : 1) * (1 - .20 * bounce),
-              child: Padding(padding: const EdgeInsets.all(4), child: child),
+            final tilt = filled
+                ? math.sin(stagger * math.pi * 2) *
+                      (1 - stagger) *
+                      (index.isEven ? .14 : -.14)
+                : 0.0;
+            return Transform.rotate(
+              angle: tilt,
+              child: Transform.scale(
+                scaleX: (filled ? .40 + .60 * stagger : 1) * (1 + .13 * bounce),
+                scaleY: (filled ? .40 + .60 * stagger : 1) * (1 - .20 * bounce),
+                child: Padding(padding: const EdgeInsets.all(4), child: child),
+              ),
             );
           },
         );

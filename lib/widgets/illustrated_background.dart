@@ -2,25 +2,33 @@ import 'package:flutter/material.dart';
 
 import '../core/theme/app_theme.dart';
 
+enum PaperTexture {
+  cream('paper_pattern.webp'),
+  wine('paper_pattern_dark.webp');
+
+  const PaperTexture(this.filename);
+  final String filename;
+}
+
 class IllustratedBackground extends StatelessWidget {
   const IllustratedBackground({
     super.key,
     required this.child,
-    this.textured = false,
+    this.paperTexture,
   });
   final Widget child;
-  final bool textured;
+  final PaperTexture? paperTexture;
 
   @override
   Widget build(BuildContext context) => Stack(
     fit: StackFit.expand,
     children: [
-      if (textured)
+      if (paperTexture case final texture?)
         Opacity(
-          opacity: .48,
+          opacity: texture == PaperTexture.cream ? .48 : .72,
           child: Image.asset(
-            'assets/backgrounds/paper_pattern.webp',
-            fit: BoxFit.cover,
+            'assets/backgrounds/${texture.filename}',
+            fit: BoxFit.fill,
             excludeFromSemantics: true,
             errorBuilder: (_, _, _) => const SizedBox.shrink(),
           ),

@@ -95,4 +95,38 @@ abstract final class AppTheme {
       border: OutlineInputBorder(borderRadius: BorderRadius.circular(16)),
     ),
   );
+
+  static const wine = Color(0xFF4A2438);
+  static const petal = Color(0xFFFFC1D1);
+  static const wineMuted = Color(0xFFF0CED9);
+
+  static final quizWine = light.copyWith(
+    colorScheme:
+        ColorScheme.fromSeed(
+          seedColor: rose,
+          brightness: Brightness.dark,
+        ).copyWith(
+          surface: wine,
+          onSurface: cream,
+          onSurfaceVariant: wineMuted,
+          primary: petal,
+          onPrimary: ink,
+          secondaryContainer: const Color(0xFF714458),
+          onSecondaryContainer: cream,
+          outlineVariant: const Color(0xFF956979),
+        ),
+    scaffoldBackgroundColor: wine,
+    dividerColor: const Color(0xFF956979),
+    textTheme: light.textTheme.apply(bodyColor: cream, displayColor: cream),
+    appBarTheme: light.appBarTheme.copyWith(
+      backgroundColor: wine,
+      foregroundColor: cream,
+      titleTextStyle: light.appBarTheme.titleTextStyle?.copyWith(color: cream),
+    ),
+    elevatedButtonTheme: ElevatedButtonThemeData(
+      style: light.elevatedButtonTheme.style?.merge(
+        ElevatedButton.styleFrom(backgroundColor: petal, foregroundColor: ink),
+      ),
+    ),
+  );
 }

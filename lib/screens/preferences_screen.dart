@@ -5,8 +5,40 @@ import '../core/theme/app_theme.dart';
 import '../models/preferences.dart';
 import '../services/score_calculator.dart';
 import '../widgets/illustrated_background.dart';
-import '../widgets/preference_section.dart';
+import '../widgets/preference_radios.dart';
 import 'results_screen.dart';
+
+enum _Question {
+  nickname(
+    'What should we call you?',
+    'Add a nickname if you’d like to personalize your result.',
+  ),
+  age(
+    'What age range feels right?',
+    'Move either end to choose an adult age range.',
+  ),
+  height(
+    'Any height preference?',
+    'Choose the lowest height you’d put on your list.',
+  ),
+  income(
+    'What’s your income preference?',
+    'Choose a minimum annual income in USD, or leave it open.',
+  ),
+  education(
+    'Does education matter to you?',
+    'Choose the minimum level you’d prefer.',
+  ),
+  interests(
+    'What would you like to share?',
+    'Pick interests you’d enjoy having in common.',
+  ),
+  goal('What kind of relationship?', 'Choose the goal you’d like to share.');
+
+  const _Question(this.title, this.hint);
+  final String title;
+  final String hint;
+}
 
 class PreferencesScreen extends StatefulWidget {
   const PreferencesScreen({super.key, required this.initial});
@@ -19,6 +51,8 @@ class PreferencesScreen extends StatefulWidget {
 class _PreferencesScreenState extends State<PreferencesScreen> {
   late Preferences _draft = widget.initial;
   late final _nickname = TextEditingController(text: _draft.nickname);
+  int _step = 0;
+  int _direction = 1;
   bool _edited = false;
   bool _openingResult = false;
   bool _confirmingReset = false;
@@ -33,6 +67,14 @@ class _PreferencesScreenState extends State<PreferencesScreen> {
     _draft = next;
     _edited = true;
   });
+
+  void _moveTo(int step) {
+    FocusScope.of(context).unfocus();
+    setState(() {
+      _direction = step >= _step ? 1 : -1;
+      _step = step;
+    });
+  }
 
   Future<void> _reset() async {
     if (!_edited || _confirmingReset) return;
@@ -60,10 +102,9 @@ class _PreferencesScreenState extends State<PreferencesScreen> {
     _confirmingReset = false;
     if (confirmed != true) return;
     _nickname.clear();
-    setState(() {
-      _draft = Preferences.defaults();
-      _edited = false;
-    });
+    _draft = Preferences.defaults();
+    _edited = false;
+    _moveTo(0);
   }
 
   Future<void> _calculate() async {
@@ -96,196 +137,265 @@ class _PreferencesScreenState extends State<PreferencesScreen> {
     );
   }
 
-  @override
-  Widget build(BuildContext context) {
-    final text = Theme.of(context).textTheme;
+  Widget _answer(
+    _Question question,
+    TextTheme text,
+    Color muted,
+    String? error,
+  ) {
     final p = _draft;
-    final errors = p.validate();
-    final validCriteria =
-        6 - errors.keys.where((key) => key != 'nickname').length;
-    final chosenInterests = Interest.values
-        .where(p.interests.contains)
-        .map((item) => item.label)
-        .join(', ');
-
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('Preferences'),
-        leading: BackButton(onPressed: () => Navigator.pop(context)),
-        actions: [
-          TextButton(
-            onPressed: _edited ? _reset : null,
-            child: const Text('Reset'),
+    switch (question) {
+      case _Question.nickname:
+        return TextField(
+          controller: _nickname,
+          maxLength: Preferences.nicknameLimit,
+          textCapitalization: TextCapitalization.words,
+          decoration: InputDecoration(
+            labelText: 'Nickname (optional)',
+            errorText: error,
           ),
-        ],
-      ),
-      body: IllustratedBackground(
-        child: ListView(
-          keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-          padding: const EdgeInsets.fromLTRB(24, 14, 24, 28),
+          onChanged: (value) => _update(p.copyWith(nickname: value)),
+        );
+      case _Question.age:
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Semantics(
-              header: true,
-              child: Text('Build your ideal guy', style: text.headlineMedium),
-            ),
-            const SizedBox(height: 8),
-            const Text('Start broad or get specific. Any choice is fine.'),
-            const SizedBox(height: 14),
-            Text('$validCriteria of 6 criteria ready', style: text.labelSmall),
-            const SizedBox(height: 7),
-            ExcludeSemantics(
-              child: LinearProgressIndicator(
-                value: validCriteria / 6,
-                borderRadius: BorderRadius.circular(4),
+            Text('${p.minAge}–${p.maxAge} years', style: text.titleLarge),
+            RangeSlider(
+              values: RangeValues(p.minAge.toDouble(), p.maxAge.toDouble()),
+              min: Preferences.lowestAge.toDouble(),
+              max: Preferences.highestAge.toDouble(),
+              divisions: Preferences.highestAge - Preferences.lowestAge,
+              labels: RangeLabels('${p.minAge}', '${p.maxAge}'),
+              semanticFormatterCallback: (value) => '${value.round()} years',
+              onChanged: (range) => _update(
+                p.copyWith(
+                  minAge: range.start.round(),
+                  maxAge: range.end.round(),
+                ),
               ),
-            ),
-            const SizedBox(height: 22),
-            TextField(
-              controller: _nickname,
-              maxLength: Preferences.nicknameLimit,
-              textCapitalization: TextCapitalization.words,
-              decoration: InputDecoration(
-                labelText: 'Nickname (optional)',
-                errorText: errors['nickname'],
-              ),
-              onChanged: (value) => _update(p.copyWith(nickname: value)),
-            ),
-            const SizedBox(height: 12),
-            PreferenceSection(
-              title: 'Partner age',
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Text(
-                    '${p.minAge}–${p.maxAge} years',
-                    style: text.bodyLarge?.copyWith(
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                  RangeSlider(
-                    values: RangeValues(
-                      p.minAge.toDouble(),
-                      p.maxAge.toDouble(),
-                    ),
-                    min: Preferences.lowestAge.toDouble(),
-                    max: Preferences.highestAge.toDouble(),
-                    divisions: 62,
-                    labels: RangeLabels('${p.minAge}', '${p.maxAge}'),
-                    semanticFormatterCallback: (value) =>
-                        '${value.round()} years',
-                    onChanged: (range) => _update(
-                      p.copyWith(
-                        minAge: range.start.round(),
-                        maxAge: range.end.round(),
-                      ),
-                    ),
-                  ),
-                  if (errors['age'] case final error?) Text(error),
-                ],
-              ),
-            ),
-            PreferenceSection(
-              title: 'Minimum height',
-              child: PreferenceRadios(
-                values: MinHeight.values,
-                label: (value) => value.label,
-                selected: p.minHeight,
-                onChanged: (value) => _update(p.copyWith(minHeight: value)),
-              ),
-            ),
-            PreferenceSection(
-              title: 'Minimum annual income',
-              description: 'Amounts are in USD.',
-              child: PreferenceRadios(
-                values: MinIncome.values,
-                label: (value) => value.label,
-                selected: p.minIncome,
-                onChanged: (value) => _update(p.copyWith(minIncome: value)),
-              ),
-            ),
-            PreferenceSection(
-              title: 'Education',
-              child: PreferenceRadios(
-                values: Education.values,
-                label: (value) => value.label,
-                selected: p.education,
-                onChanged: (value) => _update(p.copyWith(education: value)),
-              ),
-            ),
-            PreferenceSection(
-              title: 'Lifestyle & interests',
-              child: Column(
-                children: [
-                  for (final interest in Interest.values)
-                    CheckboxListTile(
-                      title: Text(interest.label),
-                      value: p.interests.contains(interest),
-                      contentPadding: EdgeInsets.zero,
-                      onChanged: (checked) =>
-                          _toggleInterest(interest, checked == true),
-                    ),
-                  CheckboxListTile(
-                    title: const Text('Must share all my selected interests'),
-                    subtitle: p.interests.length < 2
-                        ? const Text(
-                            'Choose at least two interests to enable this.',
-                          )
-                        : null,
-                    value: p.requireAllInterests,
-                    contentPadding: EdgeInsets.zero,
-                    onChanged: p.interests.length < 2
-                        ? null
-                        : (checked) =>
-                              _update(p.copyWith(requireAllInterests: checked)),
-                  ),
-                  if (errors['interests'] case final error?) Text(error),
-                ],
-              ),
-            ),
-            PreferenceSection(
-              title: 'Relationship goals',
-              child: PreferenceRadios(
-                values: RelationshipGoal.values,
-                label: (value) => value.label,
-                selected: p.relationshipGoal,
-                onChanged: (value) =>
-                    _update(p.copyWith(relationshipGoal: value)),
-              ),
-            ),
-            Container(
-              padding: const EdgeInsets.all(16),
-              decoration: BoxDecoration(
-                color: AppTheme.paleSage,
-                borderRadius: BorderRadius.circular(16),
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Semantics(
-                    header: true,
-                    child: Text('Your checklist', style: text.titleLarge),
-                  ),
-                  const SizedBox(height: 8),
-                  if (p.nickname.isNotEmpty) Text('Nickname: ${p.nickname}'),
-                  Text('Age: ${p.minAge}–${p.maxAge}'),
-                  Text('Height: ${p.minHeight.label}'),
-                  Text('Income: ${p.minIncome.label}'),
-                  Text('Education: ${p.education.label}'),
-                  Text(
-                    'Interests: ${chosenInterests.isEmpty ? 'Any' : chosenInterests}${p.requireAllInterests ? ' (require all)' : ''}',
-                  ),
-                  Text('Goal: ${p.relationshipGoal.label}'),
-                ],
-              ),
-            ),
-            const SizedBox(height: 18),
-            ElevatedButton.icon(
-              onPressed: errors.isEmpty && !_openingResult ? _calculate : null,
-              icon: const Icon(Icons.arrow_forward_rounded),
-              iconAlignment: IconAlignment.end,
-              label: const Text('Calculate my result'),
             ),
           ],
+        );
+      case _Question.height:
+        return PreferenceRadios(
+          values: MinHeight.values,
+          label: (value) => value.label,
+          selected: p.minHeight,
+          onChanged: (value) => _update(p.copyWith(minHeight: value)),
+        );
+      case _Question.income:
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Semantics(
+              liveRegion: true,
+              child: Text(
+                p.minIncome == MinIncome.any ? 'Any income' : p.minIncome.label,
+                style: text.titleLarge,
+              ),
+            ),
+            Slider(
+              value: p.minIncome.index.toDouble(),
+              max: (MinIncome.values.length - 1).toDouble(),
+              divisions: MinIncome.values.length - 1,
+              label: p.minIncome.label,
+              semanticFormatterCallback: (value) =>
+                  '${MinIncome.values[value.round()].label}, minimum annual income',
+              onChanged: (value) => _update(
+                p.copyWith(minIncome: MinIncome.values[value.round()]),
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 8),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  for (final income in MinIncome.values)
+                    Expanded(
+                      child: Text(
+                        income.label,
+                        textAlign: income == MinIncome.any
+                            ? TextAlign.start
+                            : income == MinIncome.values.last
+                            ? TextAlign.end
+                            : TextAlign.center,
+                        style: text.labelMedium?.copyWith(color: muted),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ],
+        );
+      case _Question.education:
+        return PreferenceRadios(
+          values: Education.values,
+          label: (value) => value.label,
+          selected: p.education,
+          onChanged: (value) => _update(p.copyWith(education: value)),
+        );
+      case _Question.interests:
+        return Column(
+          children: [
+            for (final interest in Interest.values)
+              CheckboxListTile(
+                title: Text(interest.label),
+                value: p.interests.contains(interest),
+                contentPadding: EdgeInsets.zero,
+                onChanged: (checked) =>
+                    _toggleInterest(interest, checked == true),
+              ),
+            const Divider(),
+            CheckboxListTile(
+              title: const Text('Must share all my selected interests'),
+              subtitle: p.interests.length < 2
+                  ? const Text('Choose at least two interests to enable this.')
+                  : null,
+              value: p.requireAllInterests,
+              contentPadding: EdgeInsets.zero,
+              onChanged: p.interests.length < 2
+                  ? null
+                  : (checked) =>
+                        _update(p.copyWith(requireAllInterests: checked)),
+            ),
+          ],
+        );
+      case _Question.goal:
+        return PreferenceRadios(
+          values: RelationshipGoal.values,
+          label: (value) => value.label,
+          selected: p.relationshipGoal,
+          onChanged: (value) => _update(p.copyWith(relationshipGoal: value)),
+        );
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final dark = _step.isOdd;
+    final theme = dark ? AppTheme.quizWine : AppTheme.light;
+    final text = theme.textTheme;
+    final muted = theme.colorScheme.onSurfaceVariant;
+    final shownStep = _step;
+    final question = _Question.values[shownStep];
+    final errors = _draft.validate();
+    final error = errors[question.name];
+    final isFinal = question == _Question.goal;
+    final reduced = MediaQuery.disableAnimationsOf(context);
+    return PopScope<void>(
+      canPop: shownStep == 0,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop && _step > 0) _moveTo(_step - 1);
+      },
+      child: Theme(
+        data: theme,
+        child: Scaffold(
+          appBar: AppBar(
+            title: const Text('Preferences'),
+            leading: BackButton(
+              onPressed: () {
+                if (_step == 0) {
+                  Navigator.pop(context);
+                } else {
+                  _moveTo(_step - 1);
+                }
+              },
+            ),
+            actions: [
+              TextButton(
+                onPressed: _edited ? _reset : null,
+                child: const Text('Reset'),
+              ),
+            ],
+          ),
+          body: IllustratedBackground(
+            paperTexture: dark ? PaperTexture.wine : PaperTexture.cream,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(24, 16, 24, 0),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Text(
+                        'Question ${shownStep + 1} of ${_Question.values.length}',
+                        style: text.labelSmall,
+                      ),
+                      const SizedBox(height: 8),
+                      ExcludeSemantics(
+                        child: LinearProgressIndicator(
+                          value: (shownStep + 1) / _Question.values.length,
+                          borderRadius: BorderRadius.circular(4),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                Expanded(
+                  child: TweenAnimationBuilder<double>(
+                    key: ValueKey(question),
+                    tween: Tween(begin: 1, end: 0),
+                    duration: reduced
+                        ? Duration.zero
+                        : const Duration(milliseconds: 250),
+                    curve: Curves.easeOutCubic,
+                    builder: (_, remaining, child) => Transform.translate(
+                      offset: Offset(
+                        _direction * remaining * 18,
+                        remaining * 5,
+                      ),
+                      child: child,
+                    ),
+                    child: ListView(
+                      keyboardDismissBehavior:
+                          ScrollViewKeyboardDismissBehavior.onDrag,
+                      padding: const EdgeInsets.fromLTRB(24, 30, 24, 20),
+                      children: [
+                        Semantics(
+                          header: true,
+                          child: Text(
+                            question.title,
+                            style: text.headlineMedium,
+                          ),
+                        ),
+                        const SizedBox(height: 10),
+                        Text(
+                          question.hint,
+                          style: text.bodyLarge?.copyWith(color: muted),
+                        ),
+                        const SizedBox(height: 26),
+                        _answer(question, text, muted, error),
+                        if (error != null && question != _Question.nickname)
+                          Padding(
+                            padding: const EdgeInsets.only(top: 8),
+                            child: Text(error),
+                          ),
+                      ],
+                    ),
+                  ),
+                ),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(24, 8, 24, 16),
+                  child: ElevatedButton.icon(
+                    onPressed: isFinal
+                        ? errors.isEmpty && !_openingResult
+                              ? _calculate
+                              : null
+                        : error == null
+                        ? () {
+                            if (_step == shownStep) _moveTo(shownStep + 1);
+                          }
+                        : null,
+                    icon: const Icon(Icons.arrow_forward_rounded),
+                    iconAlignment: IconAlignment.end,
+                    label: Text(isFinal ? 'Calculate my result' : 'Next'),
+                  ),
+                ),
+              ],
+            ),
+          ),
         ),
       ),
     );

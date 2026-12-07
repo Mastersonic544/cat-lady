@@ -4,7 +4,6 @@ abstract final class AppRoutes {
   static const home = '/';
   static const preferences = '/preferences';
   static const results = '/results';
-  static const about = '/about';
 
   static Future<void> push(
     BuildContext context,

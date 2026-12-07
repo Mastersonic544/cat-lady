@@ -1,8 +1,9 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../core/app_copy.dart';
-import '../core/navigation/app_routes.dart';
 import '../core/theme/app_theme.dart';
 import '../models/calculation_result.dart';
 import '../models/preferences.dart';
@@ -10,7 +11,6 @@ import '../services/share_service.dart';
 import '../widgets/food_bag_grid.dart';
 import '../widgets/illustrated_background.dart';
 import '../widgets/score_reveal.dart';
-import 'about_screen.dart';
 
 class ResultsScreen extends StatefulWidget {
   const ResultsScreen({
@@ -31,7 +31,7 @@ class _ResultsScreenState extends State<ResultsScreen>
     with TickerProviderStateMixin {
   late final _reveal = AnimationController(
     vsync: this,
-    duration: const Duration(milliseconds: 750),
+    duration: const Duration(milliseconds: 920),
   );
   late final _gesture = AnimationController(
     vsync: this,
@@ -208,7 +208,11 @@ class _ResultsScreenState extends State<ResultsScreen>
                         (_doubleReaction ? 15 * _squash.value : 0),
                   ),
                   child: Transform.rotate(
-                    angle: _doubleReaction ? -.13 * _squash.value : 0,
+                    angle:
+                        math.sin(_reveal.value * math.pi * 3) *
+                            (1 - _reveal.value) *
+                            .12 -
+                        (_doubleReaction ? .13 * _squash.value : 0),
                     child: child,
                   ),
                 ),
@@ -281,14 +285,6 @@ class _ResultsScreenState extends State<ResultsScreen>
             Wrap(
               alignment: WrapAlignment.center,
               children: [
-                TextButton(
-                  onPressed: () => AppRoutes.push(
-                    context,
-                    AppRoutes.about,
-                    AboutScreen(result: result),
-                  ),
-                  child: const Text('See the math'),
-                ),
                 TextButton(
                   onPressed: () => Navigator.pop(context),
                   child: const Text('Edit preferences'),

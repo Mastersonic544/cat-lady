@@ -5,7 +5,6 @@ import '../core/navigation/app_routes.dart';
 import '../core/theme/app_theme.dart';
 import '../models/preferences.dart';
 import '../widgets/illustrated_background.dart';
-import 'about_screen.dart';
 import 'preferences_screen.dart';
 
 class HomeScreen extends StatelessWidget {
@@ -16,7 +15,7 @@ class HomeScreen extends StatelessWidget {
     final text = Theme.of(context).textTheme;
     return Scaffold(
       body: IllustratedBackground(
-        textured: true,
+        paperTexture: PaperTexture.cream,
         child: LayoutBuilder(
           builder: (context, constraints) {
             final artHeight = (constraints.maxHeight * .36).clamp(166.0, 318.0);
@@ -102,15 +101,6 @@ class HomeScreen extends StatelessWidget {
                   icon: const Icon(Icons.arrow_forward_rounded),
                   iconAlignment: IconAlignment.end,
                   label: const Text('Start the quiz'),
-                ),
-                const SizedBox(height: 4),
-                TextButton(
-                  onPressed: () => AppRoutes.push(
-                    context,
-                    AppRoutes.about,
-                    const AboutScreen(),
-                  ),
-                  child: const Text('How it works'),
                 ),
               ],
             );
