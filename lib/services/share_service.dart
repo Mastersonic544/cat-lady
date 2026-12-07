@@ -11,7 +11,7 @@ class ShareService {
   const ShareService();
 
   static String messageFor(CalculationResult result) =>
-      'My Cat Lady score: ${result.catPercentage} — ${result.bagCount}/10 cat food bags!\n'
+      'My Cat Lady score: ${result.catPercentage} (${result.bagCount}/10 cat food bags)!\n'
       'Illustrative match score: ${result.matchPercentage}.\n'
       '$shareDisclaimer';
 

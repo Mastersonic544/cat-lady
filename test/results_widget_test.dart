@@ -112,7 +112,7 @@ void main() {
       await press(tester, button);
       expect(
         share.sent,
-        'My Cat Lady score: 91.7% — 10/10 cat food bags!\n'
+        'My Cat Lady score: 91.7% (10/10 cat food bags)!\n'
         'Illustrative match score: 8.3%.\nCat Lady is a fictional entertainment calculator, not dating statistics.',
       );
       expect(share.sent, isNot(contains('Miso')));
